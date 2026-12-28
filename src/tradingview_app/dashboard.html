@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gold Market News</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥇</text></svg>" />
+    <style>
+      :root {
+        --bg: #070b12;
+        --panel: rgba(255, 255, 255, 0.035);
+        --panel-hover: rgba(255, 255, 255, 0.065);
+        --border: rgba(255, 255, 255, 0.09);
+        --gold: #e9c567;
+        --gold-strong: #f5d78e;
+        --gold-dim: rgba(233, 197, 103, 0.14);
+        --text: #e9edf4;
+        --muted: #8b95a9;
+        --green: #3ddc97;
+        --radius: 16px;
+        --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body { margin: 0; padding: 0; height: 100%; }
+
+      body {
+        font-family: var(--font);
+        color: var(--text);
+        background:
+          radial-gradient(1100px 520px at 85% -10%, rgba(233, 197, 103, 0.09), transparent 60%),
+          radial-gradient(900px 480px at -10% 110%, rgba(61, 220, 151, 0.05), transparent 60%),
+          linear-gradient(180deg, #0a101c 0%, var(--bg) 45%);
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      ::-webkit-scrollbar { width: 10px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.14);
+        border-radius: 999px;
+        border: 2px solid var(--bg);
+      }
+
+      /* ---------- Top bar ---------- */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 6px 28px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(7, 11, 18, 0.6);
+        backdrop-filter: blur(12px);
+        z-index: 10;
+      }
+
+      .brand { display: flex; align-items: center; gap: 14px; }
+
+      .coin {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 16px;
+        color: #3a2c06;
+        background: linear-gradient(135deg, #f9e3a4 0%, #d4a63f 55%, #b8862e 100%);
+        box-shadow:
+          0 0 0 1px rgba(255, 220, 140, 0.35),
+          0 0 24px rgba(233, 197, 103, 0.35),
+          inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        letter-spacing: 0.02em;
+      }
+
+      .brand-text h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+
+      .brand-text h1 span {
+        background: linear-gradient(100deg, var(--gold) 10%, #fff3d0 55%, var(--gold) 90%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .brand-text p {
+        margin: 2px 0 0;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .live {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: var(--green);
+        padding: 5px 12px;
+        border: 1px solid rgba(61, 220, 151, 0.35);
+        border-radius: 999px;
+        background: rgba(61, 220, 151, 0.08);
+      }
+
+      .live .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--green);
+        animation: pulse 1.6s ease-out infinite;
+      }
+
+      @keyframes pulse {
+        0%   { box-shadow: 0 0 0 0 rgba(61, 220, 151, 0.55); }
+        70%  { box-shadow: 0 0 0 9px rgba(61, 220, 151, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(61, 220, 151, 0); }
+      }
+
+      .live .clock { color: var(--muted); font-weight: 600; letter-spacing: 0.04em; }
+      .live.state-degraded, .live.state-stale { color: #ffb347; border-color: rgba(255, 179, 71, 0.4); background: rgba(255, 179, 71, 0.08); }
+      .live.state-error { color: #ff7373; border-color: rgba(255, 90, 90, 0.4); background: rgba(255, 90, 90, 0.08); }
+      .live.state-starting { color: var(--muted); border-color: var(--border); background: var(--panel); }
+      .live .status-detail { color: var(--muted); font-weight: 500; letter-spacing: 0; }
+      .live[data-feed-errors]:not([data-feed-errors="0"]) .dot { background: #ffb347; }
+
+      /* ---------- Layout ---------- */
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 8px 28px 0;
+        flex: 1;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* ---------- Toolbar ---------- */
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+      }
+
+      .search {
+        flex: 1;
+        min-width: 220px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 0 14px;
+        transition: border-color 0.2s ease;
+      }
+
+      .search:focus-within { border-color: rgba(233, 197, 103, 0.5); }
+
+      .search svg { flex-shrink: 0; opacity: 0.55; }
+
+      .search input {
+        width: 100%;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: var(--text);
+        font-size: 14px;
+        padding: 8px 0;
+        font-family: inherit;
+      }
+
+      .search input::placeholder { color: var(--muted); }
+
+      /* ---------- Main split: news + events ---------- */
+      .main-split {
+        display: flex;
+        gap: 10px;
+        flex: 1;
+        overflow: hidden;
+      }
+
+      /* ---------- News grid (3 cols × 4 rows) ---------- */
+      .feed-column {
+        flex: 3;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .feed {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-auto-rows: 1fr;
+        gap: 8px;
+        overflow: hidden;
+      }
+
+      .pagination {
+        min-height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .pagination button {
+        color: var(--gold-strong);
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        padding: 5px 11px;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .pagination button:hover:not(:disabled) { border-color: var(--gold); }
+      .pagination button:disabled { opacity: 0.4; cursor: default; }
+      button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+      .card {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px 12px;
+        height: 100%;
+        overflow: hidden;
+        transition: border-color 0.16s ease, box-shadow 0.4s ease;
+      }
+
+      .card.latest {
+        border-color: var(--gold);
+        box-shadow: inset 0 0 0 1px var(--gold), 0 0 12px rgba(233, 197, 103, 0.3);
+      }
+
+      .card .title {
+        font-size: 13px;
+        font-weight: 650;
+        line-height: 1.35;
+        letter-spacing: -0.005em;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .card .snippet {
+        color: var(--muted);
+        font-size: 11.5px;
+        line-height: 1.45;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .card .meta {
+        margin-top: auto;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .chip {
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 10.5px;
+        font-weight: 600;
+        background: rgba(255, 255, 255, 0.06);
+        color: #aab4c8;
+      }
+
+      .chip.gold { background: var(--gold-dim); color: var(--gold); }
+      .chip.recent { background: rgba(61, 220, 151, 0.12); color: var(--green); }
+      .chip.sentiment-buy { background: rgba(61, 220, 151, 0.15); color: #3ddc97; border: 1px solid rgba(61, 220, 151, 0.3); }
+      .chip.sentiment-sell { background: rgba(255, 90, 90, 0.15); color: #ff5a5a; border: 1px solid rgba(255, 90, 90, 0.3); }
+      .chip.sentiment-neutral { background: rgba(139, 149, 169, 0.12); color: #8b95a9; border: 1px solid rgba(139, 149, 169, 0.2); }
+      .chip.intensity-high { background: rgba(255, 90, 90, 0.15); color: #ff5a5a; border: 1px solid rgba(255, 90, 90, 0.3); font-weight: 700; }
+      .chip.intensity-low { background: rgba(139, 149, 169, 0.08); color: #6b7589; border: 1px solid rgba(139, 149, 169, 0.15); }
+
+      .read-link {
+        margin-left: auto;
+        color: var(--gold);
+        font-size: 11.5px;
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        transition: gap 0.15s ease;
+      }
+
+      .read-link:hover { gap: 7px; }
+
+      /* ---------- Events sidebar ---------- */
+      .events-col {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        overflow: hidden;
+        min-width: 0;
+      }
+
+      .events-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 4px;
+      }
+
+      .events-header .icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        background: var(--gold-dim);
+        font-size: 14px;
+        flex-shrink: 0;
+      }
+
+      .events-header h2 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: var(--text);
+      }
+
+      .events-header p {
+        margin: 0;
+        font-size: 10.5px;
+        color: var(--muted);
+      }
+
+      .calendar-source {
+        display: inline-block;
+        margin-top: 3px;
+        color: var(--gold);
+        font-size: 10px;
+        text-decoration: none;
+      }
+
+      .calendar-source:hover { text-decoration: underline; }
+      .event-source-link { color: inherit; text-decoration: none; }
+      .event-source-link:hover { color: var(--gold-strong); text-decoration: underline; }
+
+      .events-list {
+        flex: 1;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding-right: 4px;
+      }
+
+      .event-card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex-shrink: 0;
+        transition: border-color 0.16s ease;
+      }
+
+      .event-card:hover { border-color: rgba(233, 197, 103, 0.3); }
+
+      .event-card .ev-top {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .event-card .ev-name {
+        font-size: 12px;
+        font-weight: 650;
+        line-height: 1.3;
+        color: var(--text);
+      }
+
+      .event-card .ev-currency {
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 700;
+        background: rgba(255, 255, 255, 0.08);
+        color: #aab4c8;
+        flex-shrink: 0;
+      }
+
+      .impact-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      .impact-high   { background: #ff5a5a; box-shadow: 0 0 5px rgba(255, 90, 90, 0.5); }
+      .impact-medium { background: #ffb347; box-shadow: 0 0 5px rgba(255, 179, 71, 0.4); }
+      .impact-low    { background: #8b95a9; }
+
+      .event-card .ev-data {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .ev-data-item {
+        font-size: 10.5px;
+        color: var(--text);
+      }
+
+      .ev-data-label {
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      .event-card .ev-sentiment {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .event-card .ev-reasoning {
+        font-size: 10.5px;
+        line-height: 1.4;
+        color: var(--muted);
+        font-style: italic;
+      }
+
+      .event-card .ev-time {
+        font-size: 10.5px;
+        color: var(--muted);
+      }
+
+      .event-card .ev-time .countdown {
+        color: var(--gold);
+        font-weight: 600;
+      }
+
+      .event-card .ev-time .past {
+        color: rgba(139, 149, 169, 0.5);
+        text-decoration: line-through;
+      }
+
+      .events-empty {
+        text-align: center;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.55;
+        padding: 24px 8px;
+      }
+
+      .events-empty strong { display: block; color: var(--text); font-weight: 600; margin-bottom: 4px; }
+      .events-empty .source-error { display: block; margin-top: 7px; color: #ffb347; font-size: 11px; }
+      .feed-summary { color: var(--muted); font-size: 11px; padding: 0 2px; }
+
+      /* ---------- Animations ---------- */
+      @keyframes rise {
+        from { opacity: 0; transform: translateY(14px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+
+      .enter { animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+
+      @keyframes flashGold {
+        0%   { background: rgba(233, 197, 103, 0.4); border-color: rgba(233, 197, 103, 0.8); box-shadow: 0 0 26px rgba(233, 197, 103, 0.35); }
+        100% { background: var(--panel); border-color: var(--border); }
+      }
+
+      .flash { animation: flashGold 1.15s ease-out; }
+
+      /* ---------- Toast ---------- */
+      .toast {
+        position: fixed;
+        bottom: 26px;
+        left: 50%;
+        transform: translate(-50%, 0);
+        background: #111a2a;
+        border: 1px solid rgba(233, 197, 103, 0.45);
+        color: var(--gold-strong);
+        font-size: 13.5px;
+        font-weight: 700;
+        padding: 11px 20px;
+        border-radius: 999px;
+        box-shadow: 0 10px 34px rgba(0, 0, 0, 0.55);
+        z-index: 50;
+        opacity: 1;
+        transition: opacity 0.35s ease, transform 0.35s ease;
+        pointer-events: none;
+      }
+
+      .toast.hidden {
+        opacity: 0;
+        transform: translate(-50%, 14px);
+      }
+
+      /* ---------- Empty / footer ---------- */
+      .empty {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--muted);
+        border: 1px dashed var(--border);
+        border-radius: var(--radius);
+      }
+
+      .empty .glyph { font-size: 40px; display: block; margin-bottom: 12px; }
+
+      footer {
+        text-align: center;
+        color: var(--muted);
+        font-size: 11px;
+        padding: 6px 20px;
+        opacity: 0.75;
+      }
+
+      @media (max-width: 900px) {
+        body { overflow: auto; height: auto; min-height: 100vh; }
+        .container { min-height: 0; overflow: visible; }
+        .main-split { flex-direction: column; overflow: visible; }
+        .feed-column { flex: none; min-height: 540px; }
+        .feed { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 165px; overflow-y: auto; }
+        .events-col { max-height: 260px; }
+      }
+
+      @media (max-width: 640px) {
+        .container { padding: 10px 16px 24px; }
+        .topbar { padding: 8px 16px; }
+        .live { gap: 6px; padding: 5px 8px; font-size: 10px; }
+        .live .status-detail { display: none; }
+        .feed-column { min-height: 0; }
+        .feed { grid-template-columns: 1fr; grid-auto-rows: 150px; }
+        .pagination { margin-top: 8px; }
+        .events-col { max-height: 200px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <div class="coin">Au</div>
+        <div class="brand-text">
+          <h1>Gold <span>Market News</span></h1>
+          <p>Google News RSS · every driver of the gold price</p>
+        </div>
+      </div>
+      <div class="live">
+        <span class="dot"></span>
+        <span id="status-label">Checking</span>
+        <span class="status-detail" id="status-detail">waiting for first poll</span>
+        <span class="clock" id="clock">–:––:––</span>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="toolbar">
+        <div class="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b95a9" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="21" y1="21" x2="16.5" y2="16.5"></line>
+          </svg>
+          <input id="search" type="search" aria-label="Search all saved headlines" placeholder="Search saved headlines… (e.g. fed, inflation, geopolitics)" />
+        </div>
+        <span class="feed-summary" id="feed-summary" aria-live="polite"></span>
+      </section>
+
+      <div class="main-split">
+        <section class="feed-column">
+          <section id="feed" class="feed" aria-live="polite"></section>
+          <nav class="pagination" aria-label="Headline pages">
+            <button id="previous-page" type="button">Previous</button>
+            <span id="page-label">Page 1</span>
+            <button id="next-page" type="button">Next</button>
+          </nav>
+        </section>
+
+        <aside class="events-col">
+          <div class="events-header">
+            <div class="icon">📅</div>
+            <div>
+              <h2>Economic Events</h2>
+              <p id="event-count">Upcoming events that move gold</p>
+              <a class="calendar-source" href="https://www.financecalendar.com/" target="_blank" rel="noreferrer">Calendar data by Finance Calendar</a>
+              <a class="calendar-source" href="https://www.financecalendar.com/" target="_blank" rel="noreferrer">Calendar data by Finance Calendar</a>
+            </div>
+          </div>
+          <div id="events-list" class="events-list"></div>
+        </aside>
+      </div>
+
+      <div class="toast hidden" id="toast"></div>
+    </main>
+    <footer>News: Google News RSS + verified publishers · Calendar: <a href="https://www.financecalendar.com/" target="_blank" rel="noreferrer">Finance Calendar</a> · stored in local SQLite</footer>
+
+    <script>
+      const REFRESH_MS = 3000;
+      const $ = (id) => document.getElementById(id);
+
+      const cardsEl = $('feed');
+      const eventsEl = $('events-list');
+      const searchInput = $('search');
+      const toastEl = $('toast');
+      const pageSize = 12;
+
+      let lastItems = [];
+      let totalItems = 0;
+      let pageOffset = 0;
+      let statusSnapshot = null;
+      let searchTimer = null;
+      let lastEvents = [];
+      let knownIds = new Set();
+      let sessionFreshIds = new Set();
+      let loadedOnce = false;
+      let loading = false;
+      let toastTimer = null;
+      let eventsRendered = false;
+      let lastEventsFingerprint = '';
+
+      function esc(value) {
+        return String(value ?? '').replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+      }
+
+      function timeAgo(unixTs) {
+        const secs = Math.max(0, Math.floor(Date.now() / 1000 - unixTs));
+        if (secs < 10) return 'just now';
+        if (secs < 60) return secs + 's ago';
+        const mins = Math.floor(secs / 60);
+        if (mins < 60) return mins + 'm ago';
+        const hrs = Math.floor(mins / 60);
+        if (hrs < 24) return hrs + 'h ago';
+        return Math.floor(hrs / 24) + 'd ago';
+      }
+
+      function timeUntil(unixTs) {
+        const secs = Math.max(0, Math.floor(unixTs - Date.now() / 1000));
+        if (secs < 60) return secs + 's';
+        const mins = Math.floor(secs / 60);
+        if (mins < 60) return mins + 'm';
+        const hrs = Math.floor(mins / 60);
+        const remMins = mins % 60;
+        if (hrs < 24) return hrs + 'h ' + remMins + 'm';
+        const days = Math.floor(hrs / 24);
+        return days + 'd ' + (hrs % 24) + 'h';
+      }
+
+      function parseDbTime(value) {
+        return value ? new Date(String(value).replace(' ', 'T') + 'Z').getTime() / 1000 : 0;
+      }
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 4200);
+      }
+
+      function cardHtml(item, opts) {
+        const publishedTs = item.published || 0;
+        const now = Date.now() / 1000;
+        const recent = now - publishedTs < 1800;
+        const chip = recent
+          ? '<span class="chip recent">recent</span>'
+          : '<span class="chip gold">' + esc(item.provider_name) + '</span>';
+        const sentiment = item.sentiment;
+        let sentimentChip = '';
+        if (sentiment === 'buy') {
+          sentimentChip = '<span class="chip sentiment-buy">▲ BUY</span>';
+        } else if (sentiment === 'sell') {
+          sentimentChip = '<span class="chip sentiment-sell">▼ SELL</span>';
+        } else if (sentiment === 'neutral') {
+          sentimentChip = '<span class="chip sentiment-neutral">— NEUTRAL</span>';
+        }
+        const intensity = item.sentiment_intensity || 'medium';
+        let intensityChip = '';
+        if (intensity === 'high') {
+          intensityChip = '<span class="chip intensity-high">HIGH</span>';
+        } else if (intensity === 'low') {
+          intensityChip = '<span class="chip intensity-low">LOW</span>';
+        }
+        return `
+          <article class="card${opts.enter ? ' enter' : ''}${opts.latest ? ' latest' : ''}">
+            <div class="title">${esc(item.title)}</div>
+            <div class="snippet">${esc(item.description) || 'No summary available.'}</div>
+            <div class="meta">
+              <span class="chip">${timeAgo(publishedTs)}</span>
+              ${chip}
+              ${sentimentChip}
+              ${intensityChip}
+              <a class="read-link" href="${esc(item.link || item.story_path)}" target="_blank" rel="noreferrer">Read →</a>
+            </div>
+          </article>`;
+      }
+
+      function eventCardHtml(ev, idx, animate) {
+        const now = Date.now() / 1000;
+        const hasExactTime = ev.time !== null && ev.time !== undefined && Number.isFinite(Number(ev.time));
+        const isPast = hasExactTime && Number(ev.time) < now;
+        const impactClass = 'impact-' + (ev.impact || 'low');
+        let timeText;
+        if (hasExactTime) {
+          timeText = isPast
+            ? '<span class="past">' + timeAgo(Number(ev.time)) + '</span>'
+            : 'in <span class="countdown">' + timeUntil(Number(ev.time)) + '</span>';
+        } else {            const dateLabel = ev.date && /^\d{4}-\d{2}-\d{2}$/.test(ev.date) ? new Date(ev.date + 'T12:00:00Z').toLocaleDateString(undefined, {month: 'short', day: 'numeric', timeZone: 'UTC'}) : 'Date to be confirmed';
+
+          timeText = '<span class="past">' + esc(dateLabel) + ' · exact time not set</span>';
+        }
+
+        let dataRow = '';
+        if (ev.forecast || ev.previous || ev.actual) {
+          const parts = [];
+          if (ev.forecast) parts.push('<span class="ev-data-item"><span class="ev-data-label">Fcst</span> ' + esc(ev.forecast) + '</span>');
+          if (ev.previous) parts.push('<span class="ev-data-item"><span class="ev-data-label">Prev</span> ' + esc(ev.previous) + '</span>');
+          if (ev.actual) parts.push('<span class="ev-data-item"><span class="ev-data-label">Actual</span> ' + esc(ev.actual) + '</span>');
+          dataRow = '<div class="ev-data">' + parts.join('') + '</div>';
+        }
+
+        let sentimentRow = '';
+        if (ev.sentiment) {
+          const sClass = 'sentiment-' + ev.sentiment;
+          const label = ev.sentiment === 'buy' ? '▲ BULLISH' : ev.sentiment === 'sell' ? '▼ BEARISH' : '— NEUTRAL';
+          sentimentRow = '<div class="ev-sentiment"><span class="chip ' + sClass + '">' + label + '</span></div>';
+        }
+        let reasoningRow = '';
+        if (ev.reasoning) {
+          reasoningRow = '<div class="ev-reasoning">' + esc(ev.reasoning) + '</div>';
+        }
+
+        const cls = animate ? 'event-card enter' : 'event-card';
+        const delay = animate ? ` style="animation-delay: ${idx * 40}ms"` : '';
+        const eventName = ev.source_url
+          ? '<a class="event-source-link" href="' + esc(ev.source_url) + '" target="_blank" rel="noreferrer">' + esc(ev.event) + '</a>'
+          : esc(ev.event);
+
+        return `
+          <div class="${cls}"${delay}>
+            <div class="ev-top">
+              <span class="impact-dot ${impactClass}"></span>
+              <span class="ev-currency">${esc(ev.currency)}</span>
+              <span class="ev-name">${eventName}</span>
+            </div>
+            ${dataRow}
+            ${sentimentRow}
+            ${reasoningRow}
+            <div class="ev-time">${timeText}</div>
+          </div>`;
+      }
+
+      function renderNews() {
+        const items = lastItems;
+        const animateAll = !loadedOnce;
+        const query = searchInput.value.trim();
+        $('feed-summary').textContent = query
+          ? `${totalItems} matching headline${totalItems === 1 ? '' : 's'}`
+          : `${totalItems} saved headline${totalItems === 1 ? '' : 's'}`;
+        const pages = Math.max(1, Math.ceil(totalItems / pageSize));
+        $('page-label').textContent = `Page ${Math.floor(pageOffset / pageSize) + 1} of ${pages}`;
+        $('previous-page').disabled = pageOffset <= 0;
+        $('next-page').disabled = pageOffset + pageSize >= totalItems;
+
+        if (items.length === 0) {
+          cardsEl.innerHTML = '<div class="empty"><span class="glyph">🥇</span>' +
+            (query ? 'No saved headlines match this search.' : 'No headlines saved yet. The poller will show new stories here.') + '</div>';
+          return;
+        }
+        const latestTs = pageOffset === 0 ? items[0].published : null;
+        cardsEl.innerHTML = items.map((item) =>
+          cardHtml(item, { enter: animateAll, latest: latestTs != null && item.published === latestTs })
+        ).join('');
+      }
+
+      function renderStatus(status) {
+        statusSnapshot = status;
+        const indicator = document.querySelector('.live');
+        const label = $('status-label');
+        const detail = $('status-detail');
+        const feedErrors = (status.feeds || []).filter((feed) => feed.state === 'error');
+        const availableFeeds = Number(status.available_feeds ?? status.feeds?.length ?? 0);
+        const totalFeeds = status.feeds?.length ?? 0;
+        const fastestPoll = Number(status.fastest_poll_seconds ?? status.poll_interval ?? 5);
+
+        const age = status.age_seconds;
+        indicator.classList.remove('state-degraded', 'state-stale', 'state-error', 'state-starting');
+        indicator.classList.add('state-' + status.state);
+        label.textContent = status.state === 'healthy' ? 'Live'
+          : status.state === 'error' ? 'Feed error'
+          : status.state === 'degraded' ? 'Partial'
+          : status.state === 'stale' ? 'Stale'
+          : status.state === 'starting' ? 'Starting'
+          : 'Offline';
+        if (!status.poller_enabled) {
+          detail.textContent = 'poller is off';
+        } else if (age == null) {
+          detail.textContent = 'waiting for first successful feed';
+        } else {
+          detail.textContent = `updated ${timeAgo(Date.now() / 1000 - age)}`;
+        }
+        indicator.title = [
+          ...feedErrors.map((feed) => `${feed.name}: ${feed.error || 'request failed'}${feed.next_attempt ? ` (retry ${new Date(feed.next_attempt * 1000).toLocaleTimeString()})` : ''}`),
+          status.events?.error ? `Economic calendar: ${status.events.error}` : '',
+        ].filter(Boolean).join('\\n');
+        indicator.dataset.feedErrors = String(feedErrors.length);
+        const feedHeader = document.querySelector('.brand-text p');
+        if (totalFeeds) {
+          feedHeader.textContent = `${availableFeeds} of ${totalFeeds} sources · fast gold search every ${fastestPoll}s`;
+        }
+        const eventHeader = $('event-count');
+        if (status.events?.state === 'error') {
+          eventHeader.textContent = `Calendar unavailable · retry scheduled`;
+          eventHeader.title = status.events.error || '';
+        } else if (status.events?.state === 'ok') {
+          eventHeader.textContent = `${status.events.count} upcoming events`;
+          eventHeader.title = '';
+        } else {
+          eventHeader.textContent = 'Checking calendar availability';
+        }
+      }
+
+      function renderEvents(animate) {
+        const now = Date.now() / 1000;
+        const upcoming = lastEvents
+          .filter((ev) => {
+            if (ev.time !== null && ev.time !== undefined && Number.isFinite(Number(ev.time))) return Number(ev.time) >= now - 60;
+            if (!ev.date) return false;
+            const zone = ev.release_tz || 'UTC';
+            const today = new Intl.DateTimeFormat('en-CA', {timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
+            return ev.date >= today;
+          })
+          .slice(0, 30);
+
+        if (upcoming.length === 0) {
+          const eventState = statusSnapshot?.events;
+          if (eventState?.state === 'error') {
+            eventsEl.innerHTML = '<div class="events-empty"><strong>Calendar feed unavailable</strong>Economic events cannot be loaded right now.' +
+              '<span class="source-error">' + esc(eventState.error || 'The calendar source returned an error.') + '</span></div>';
+          } else {
+            eventsEl.innerHTML = '<div class="events-empty"><strong>No upcoming events</strong>Finance Calendar has no qualifying events in the current window.</div>';
+          }
+          return;
+        }
+
+        eventsEl.innerHTML = upcoming.map((ev, i) => eventCardHtml(ev, i, animate)).join('');
+      }
+
+      function eventsFingerprint() {
+        const now = Date.now() / 1000;
+        return lastEvents
+          .filter((ev) => ev.time !== null && ev.time !== undefined ? Number(ev.time) >= now - 60 : Boolean(ev.date))
+          .slice(0, 30)
+          .map((ev) => `${ev.id || ''}|${ev.date || ''}|${ev.time ?? ''}|${ev.event || ''}|${ev.impact || ''}`)
+          .join('|');
+      }
+
+      function flashFreshCards() {
+        if (sessionFreshIds.size === 0 || searchInput.value.trim()) return;
+        requestAnimationFrame(() => {
+          cardsEl.querySelectorAll('.card').forEach((el, idx) => {
+            const item = lastItems[idx];
+            if (item && sessionFreshIds.has(item.id)) el.classList.add('flash');
+          });
+          setTimeout(() => {
+            document.querySelectorAll('.card.flash').forEach((el) => el.classList.remove('flash'));
+          }, 1200);
+        });
+        sessionFreshIds.clear();
+      }
+
+      async function loadAll() {
+        if (loading) return;
+        loading = true;
+        try {
+          const query = searchInput.value.trim();
+          const params = new URLSearchParams({q: query, limit: String(pageSize), offset: String(pageOffset)});
+          const [newsRes, eventsRes, statusRes] = await Promise.all([
+            fetch('/api/news?' + params.toString()),
+            fetch('/api/events?limit=40'),
+            fetch('/api/status'),
+          ]);
+          if (!newsRes.ok) throw new Error(`News request returned ${newsRes.status}`);
+          const result = await newsRes.json();
+          lastItems = Array.isArray(result.items) ? result.items : [];
+          totalItems = Number(result.total) || 0;
+          if (pageOffset >= totalItems && pageOffset > 0) {
+            pageOffset = Math.max(0, Math.floor((totalItems - 1) / pageSize) * pageSize);
+            loading = false;
+            return loadAll();
+          }
+
+          try {
+            const eventPayload = await eventsRes.json();
+            lastEvents = Array.isArray(eventPayload) ? eventPayload : (Array.isArray(eventPayload.events) ? eventPayload.events : []);
+            const sourceLink = document.querySelector('.calendar-source');
+            if (eventPayload.attribution && sourceLink) {
+              sourceLink.textContent = eventPayload.attribution.text || 'Calendar data by Finance Calendar';
+              sourceLink.href = eventPayload.attribution.url || 'https://www.financecalendar.com/';
+              sourceLink.title = eventPayload.attribution.required_credit || '';
+            }
+          } catch (_) {
+            lastEvents = [];
+          }
+          try {
+            renderStatus(await statusRes.json());
+          } catch (_) {}
+
+          // Detect freshly arrived headlines (after the very first load).
+          if (loadedOnce) {
+            const fresh = lastItems.filter((i) => !knownIds.has(i.id));
+            if (fresh.length > 0) {
+              showToast('⚡ ' + fresh.length + ' new headline' + (fresh.length > 1 ? 's' : ''));
+              fresh.forEach((i) => sessionFreshIds.add(i.id));
+              beepAlert();
+            }
+          }
+          knownIds = new Set(lastItems.map((i) => i.id));
+          loadedOnce = true;
+
+          renderNews();
+
+          // Only rebuild events DOM when data actually changed
+          const fp = eventsFingerprint();
+          if (fp !== lastEventsFingerprint || lastEvents.length === 0 || statusSnapshot?.events?.state === 'error') {
+            renderEvents(!eventsRendered);
+            lastEventsFingerprint = fp;
+            eventsRendered = true;
+          }
+          flashFreshCards();
+        } catch (error) {
+          showToast('⚠ Failed to reach the dashboard API');
+        } finally {
+          loading = false;
+        }
+      }
+
+      let audioCtx = null;
+      function unlockAudio() {
+        if (audioCtx) return;
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const buf = audioCtx.createBuffer(1, 1, 22050);
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          src.connect(audioCtx.destination);
+          src.start(0);
+        } catch (e) { /* audio not available */ }
+      }
+      unlockAudio();
+
+      function beepAlert() {
+        if (!audioCtx) return;
+        try {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          for (let i = 0; i < 3; i++) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 880;
+            osc.type = 'sine';
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime + i * 0.18);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.18 + 0.15);
+            osc.start(audioCtx.currentTime + i * 0.18);
+            osc.stop(audioCtx.currentTime + i * 0.18 + 0.15);
+          }
+        } catch (e) { /* audio not available */ }
+      }
+
+      function updateClock() {
+        $('clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+
+      // Update event countdowns in-place every second; remove expired cards after 60s
+      function tickEvents() {
+        const now = Date.now() / 1000;
+        const cards = eventsEl.querySelectorAll('.event-card');
+        cards.forEach((card, i) => {
+          const ev = lastEvents.filter(e => e.time >= now - 60).slice(0, 30)[i];
+          if (!ev) {
+            card.remove();
+            return;
+          }
+          // Remove card if event is more than 60 seconds past
+          if (now - ev.time > 60) {
+            card.remove();
+            return;
+          }
+          const timeEl = card.querySelector('.ev-time');
+          if (!timeEl) return;
+          const isPast = ev.time < now;
+          timeEl.innerHTML = isPast
+            ? '<span class="past">' + timeAgo(ev.time) + '</span>'
+            : 'in <span class="countdown">' + timeUntil(ev.time) + '</span>';
+        });
+      }
+
+      searchInput.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+          pageOffset = 0;
+          loadAll();
+        }, 180);
+      });
+      $('previous-page').addEventListener('click', () => {
+        pageOffset = Math.max(0, pageOffset - pageSize);
+        loadAll();
+      });
+      $('next-page').addEventListener('click', () => {
+        if (pageOffset + pageSize < totalItems) {
+          pageOffset += pageSize;
+          loadAll();
+        }
+      });
+
+      updateClock();
+      setInterval(updateClock, 1000);
+      setInterval(tickEvents, 1000);
+      loadAll();
+      setInterval(loadAll, REFRESH_MS);
+    </script>
+  </body>
+</html>
